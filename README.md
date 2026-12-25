@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Typing SVG](https://readme-typing-svg.demolab.com?font=Pacifico&size=26&duration=3000&pause=800&color=C9A8E0&center=true&vCenter=true&multiline=false&width=600&lines=Cella;Dashboard+server+untuk+HP+Android;Tanpa+root%2C+jalan+di+Termux)](https://github.com/NoxxzEra/Noxxz-term)
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=Pacifico&size=26&duration=3000&pause=800&color=C9A8E0&center=true&vCenter=true&multiline=false&width=600&lines=Noxxz;Dashboard+server+untuk+HP+Android;Tanpa+root%2C+jalan+di+Termux)](https://github.com/NoxxzEra/Noxxz-term)
 
 ![Termux](https://img.shields.io/badge/Termux-C9A8E0?style=for-the-badge&logo=gnometerminal&logoColor=1a0533&labelColor=1a0533)
 ![Node.js](https://img.shields.io/badge/Node.js-C9A8E0?style=for-the-badge&logo=nodedotjs&logoColor=1a0533&labelColor=1a0533)
@@ -99,7 +99,7 @@ noxxz help           # semua perintah
 
 Android membatasi aplikasi biasa, jadi sebagian data dibaca lewat jalur cadangan:
 
-- **CPU**: `/proc/stat` diblokir di Android 8+. Cella memakai `/proc/uptime` untuk total, cpuidle untuk per core, dan frekuensi CPU sebagai perkiraan (ditandai `est.`).
+- **CPU**: `/proc/stat` diblokir di Android 8+. Noxxz memakai `/proc/uptime` untuk total, cpuidle untuk per core, dan frekuensi CPU sebagai perkiraan (ditandai `est.`).
 - **Suhu**: baris SoC dan CPU hanya tampil kalau HP membuka sensornya. Suhu baterai selalu ada lewat `termux-api`.
 - **Port** di bawah 1024 tidak bisa dipakai.
 
@@ -132,7 +132,7 @@ Kalau muncul dialog izin storage di HP, pilih **Izinkan**.
 Saat pertama kali jalan, kamu akan ditanya:
 
 ```text
-=== Setup login Cella ===
+=== Setup login Noxxz ===
 Username admin [admin]:      <- ketik username, atau Enter untuk "admin"
 Password:                    <- minimal 6 karakter (tidak tampil saat diketik)
 Ulangi password:
@@ -150,7 +150,7 @@ http://localhost:8080
 ```
 
 Dari perangkat lain yang satu WiFi, pakai alamat yang tampil di akhir instalasi, contoh `http://192.168.1.10:8080`.
-Kalau port 8080 sudah terpakai, Cella otomatis memakai port berikutnya dan menampilkannya di layar.
+Kalau port 8080 sudah terpakai, Noxxz otomatis memakai port berikutnya dan menampilkannya di layar.
 Login dengan username dan password yang tadi dibuat.
 
 **5. Selesai**
@@ -162,7 +162,7 @@ cd ~/Noxxz-term
 ./start.sh            # jalankan atau restart
 ./start.sh --reset    # ganti username dan password admin
 noxxz                 # buka TUI
-pm2 logs cella        # lihat log
+pm2 logs noxxz        # lihat log
 ```
 
 Update ke versi terbaru:
