@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# bin/noxxz — Entrypoint CLI & TUI Dashboard Server
+# Self-locating: mendeteksi lokasi dari ${BASH_SOURCE[0]}
+# ==============================================================================
+
+set -u
+
+# --- Self-locating ---
+_resolve_source() {
+  local src="${BASH_SOURCE[0]}"
+  while [[ -L "$src" ]]; do
+    local dir
+    dir="$(cd -P "$(dirname "$src")" >/dev/null 2>&1 && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  cd -P "$(dirname "$src")" >/dev/null 2>&1 && pwd
+}
+
+NOXXX_BIN_DIR="$(_resolve_source)"
+NOXXX_ROOT="$(cd "$NOXXX_BIN_DIR/.." >/dev/null 2>&1 && pwd)"
+
+NOXXX_CONF="${NOXXX_ROOT}/config/noxxz.conf"
+NOXXX_ENV="${NOXXX_ROOT}/.env"
+NOXXX_LIB_DIR="${NOXXX_ROOT}/lib/noxxz"
+
+# --- Helper baca variabel dari .env secara aman (tanpa source) ---
+_read_env_var() {
+  local key="$1"
+  [[ -f "$NOXXX_ENV" ]] || return 0
+  grep -E "^${key}=" "$NOXXX_ENV" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -e "s/^['\"]//" -e "s/['\"]\$//"
+}
+
+# --- Buat config/noxxz.conf placeholder jika belum ada ---
+if [[ ! -f "$NOXXX_CONF" ]]; then
+  mkdir -p "$(dirname "$NOXXX_CONF")"
+  cat > "$NOXXX_CONF" <<CONF
+# noxxz.conf — Konfigurasi noxxz dashboard server
+SSH_HOST="127.0.0.1"
+SSH_PORTS=(8022 22)
+ROUTER_HOST="127.0.0.1"
+ROUTER_PORT=""
+PING_DEFAULT_HOST="1.1.1.1"
+LOG_DIR="\${NOXXX_ROOT}/data/logs"
+LOG_DEFAULT_LINES=30
+SERVICES=(
+  "Noxxz Web Panel:server.js"
+  "SSH Daemon:sshd"
+  "Cloudflare Tunnel:cloudflared"
+)
+CONF
+fi
+
+# --- Load konfigurasi ---
+# shellcheck source=/dev/null
+source "$NOXXX_CONF"
+
+# Override opsional dari .env jika tersedia
+_env_ssh_port="$(_read_env_var SSH_PORT)"
+if [[ -n "$_env_ssh_port" ]]; then
+  # Pastikan port dari .env ada di daftar pengecekan
+  if [[ ! " ${SSH_PORTS[*]} " =~ " ${_env_ssh_port} " ]]; then
+    SSH_PORTS=("$_env_ssh_port" "${SSH_PORTS[@]}")
+  fi
+fi
+
+# Port panel & nama proses PM2 (bisa diubah lewat .env / noxxz.conf)
+_env_port="$(_read_env_var PORT)"
+NOXXX_PORT="${_env_port:-8080}"
+NOXXX_PM2_NAME="${NOXXX_PM2_NAME:-noxxz}"
+
+# --- Load library ---
+for _lib in checks.sh commands.sh tui.sh; do
+  if [[ ! -f "${NOXXX_LIB_DIR}/${_lib}" ]]; then
+    echo "[noxxz] Error: library tidak ditemukan: ${NOXXX_LIB_DIR}/${_lib}" >&2
+    exit 1
+  fi
+  # shellcheck source=/dev/null
+  source "${NOXXX_LIB_DIR}/${_lib}"
+done
+
+# --- Entrypoint routing ---
+main() {
+  local subcmd="${1:-}"
+
+  if [[ -n "$subcmd" ]]; then
+    shift
+    case "$subcmd" in
+      status)        cmd_status "$@" ;;
+      ssh)           cmd_ssh "$@" ;;
+      router)        cmd_router "$@" ;;
+      services)      cmd_services "$@" ;;
+      log)           cmd_log "$@" ;;
+      logs)          cmd_logs "$@" ;;
+      ping)          cmd_ping "$@" ;;
+      uptime)        cmd_uptime "$@" ;;
+      update)        cmd_update "$@" ;;
+      restart)       cmd_restart "$@" ;;
+      stop)          cmd_stop "$@" ;;
+      report)        cmd_report "$@" ;;
+      help|-h|--help) cmd_help ;;
+      *)
+        echo "[noxxz] Subcommand tidak dikenal: $subcmd" >&2
+        echo ""
+        cmd_help
+        exit 1
+        ;;
+    esac
+    exit 0
+  fi
+
+  # Tanpa argumen: cek apakah TTY
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    cmd_help
+    exit 0
+  fi
+
+  # Jalankan TUI interaktif
+  noxxz_tui_run
+}
+
+main "$@"
